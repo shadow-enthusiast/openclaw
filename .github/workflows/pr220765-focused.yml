@@ -1,0 +1,45 @@
+name: Fork focused proof
+
+on:
+  push:
+    branches: [ci/pr220765-focused]
+
+permissions:
+  contents: read
+
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore upstream workflow files (read by the test harness, not run)
+        run: git fetch -q --depth=1 origin 92e04c5dc1e5bab33581674b3c5cb8e94294d560 && git checkout FETCH_HEAD -- .github/workflows && ls .github/workflows | wc -l
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Enable pnpm
+        run: |
+          npm install -g corepack@latest
+          corepack enable
+          pnpm --version
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Format
+        if: ${{ !cancelled() }}
+        run: pnpm exec oxfmt --check docs/reference/prompt-caching.md src/agents/cli-runner/helpers.ts src/agents/cli-runner/prepare.durable-context.test.ts src/agents/cli-runner/prepare.test.ts src/agents/cli-runner/prepare.ts src/agents/cli-runner/prompt-context.ts src/agents/system-prompt-manifest.ts src/agents/system-prompt-messaging.test.ts src/agents/system-prompt-messaging.ts src/agents/system-prompt.ts
+      - name: Lint changed files
+        if: ${{ !cancelled() }}
+        run: node scripts/run-oxlint.mjs src/agents/cli-runner/helpers.ts src/agents/cli-runner/prepare.durable-context.test.ts src/agents/cli-runner/prepare.test.ts src/agents/cli-runner/prepare.ts src/agents/cli-runner/prompt-context.ts src/agents/system-prompt-manifest.ts src/agents/system-prompt-messaging.test.ts src/agents/system-prompt-messaging.ts src/agents/system-prompt.ts
+      - name: Typecheck core
+        if: ${{ !cancelled() }}
+        run: pnpm tsgo
+      - name: Typecheck core tests
+        if: ${{ !cancelled() }}
+        run: pnpm tsgo:core:test
+      - name: Prompt snapshots
+        if: ${{ !cancelled() }}
+        run: pnpm prompt:snapshots:check
+      - name: Focused tests
+        if: ${{ !cancelled() }}
+        run: pnpm test src/agents/cli-runner/bootstrap-transport.test.ts src/agents/cli-runner/bundle-mcp-codex.user-config.test.ts src/agents/cli-runner/bundle-mcp-runtime.test.ts src/agents/cli-runner/bundle-mcp.codex.test.ts src/agents/cli-runner/bundle-mcp.discovery-lifecycle.test.ts src/agents/cli-runner/bundle-mcp.gemini.test.ts src/agents/cli-runner/bundle-mcp.requester-lifecycle.test.ts src/agents/cli-runner/bundle-mcp.test.ts src/agents/cli-runner/bundle-mcp.user-config.test.ts src/agents/cli-runner/claude-completion-context.test.ts src/agents/cli-runner/claude-skills-plugin.test.ts src/agents/cli-runner/cli-live-session-capacity.test.ts src/agents/cli-runner/cli-live-session-registry.test.ts src/agents/cli-runner/cli-run-recovery.test.ts src/agents/cli-runner/cli-run-settlement.test.ts src/agents/cli-runner/cli-run-transcript.admission.test.ts src/agents/cli-runner/cli-run-transcript.test.ts src/agents/cli-runner/context-usage.test.ts src/agents/cli-runner/delivery-evidence.test.ts src/agents/cli-runner/execute-events.command-progress.test.ts src/agents/cli-runner/execute-events.compaction-tracking.test.ts src/agents/cli-runner/execute-events.mcp-recovery.test.ts src/agents/cli-runner/execute-events.native-skill-usage.test.ts src/agents/cli-runner/execute-events.tool-result-args.test.ts src/agents/cli-runner/execute-output-buffer.test.ts src/agents/cli-runner/execute-plugin-native-bash.test.ts src/agents/cli-runner/execute-plugin.policy.test.ts src/agents/cli-runner/execute-plugin.steered-transcript.test.ts src/agents/cli-runner/execute-plugin.steering-authorship.test.ts src/agents/cli-runner/execute-plugin.steering.test.ts src/agents/cli-runner/execute-plugin.test.ts src/agents/cli-runner/execute-plugin.warm-process.windows.test.ts src/agents/cli-runner/execute-process.model-phase.test.ts src/agents/cli-runner/execute-tool-tracking.test.ts src/agents/cli-runner/execute-turn-interrupt.test.ts src/agents/cli-runner/execute.background-work.test.ts src/agents/cli-runner/execute.checkpoint-rejection.test.ts src/agents/cli-runner/execute.compaction-watchdog.test.ts src/agents/cli-runner/execute.executable-invocation.test.ts src/agents/cli-runner/execute.fork-history.test.ts src/agents/cli-runner/execute.installation-target.test.ts src/agents/cli-runner/execute.output-limit.test.ts src/agents/cli-runner/execute.pending-cancellation.test.ts src/agents/cli-runner/execute.plugin-reload.test.ts src/agents/cli-runner/execute.supervisor-capture.test.ts src/agents/cli-runner/execute.terminal-failure.test.ts src/agents/cli-runner/execute.timeout-fallback-stop.test.ts src/agents/cli-runner/execute.user-settings-attempt.test.ts src/agents/cli-runner/execute.webchat-capture.test.ts src/agents/cli-runner/execute.yield.test.ts src/agents/cli-runner/exit-error.test.ts src/agents/cli-runner/gemini-profile-context.test.ts src/agents/cli-runner/helpers.system-prompt-resume.test.ts src/agents/cli-runner/helpers.system-prompt.test.ts src/agents/cli-runner/history-boundary.test.ts src/agents/cli-runner/loopback-tool-interruption.test.ts src/agents/cli-runner/mcp-grant-context.test.ts src/agents/cli-runner/mcp-memory-audience.test.ts src/agents/cli-runner/media-guard.test.ts src/agents/cli-runner/model-call-diagnostics.test.ts src/agents/cli-runner/no-output-timeout-policy.test.ts src/agents/cli-runner/prepare-hook-context.test.ts src/agents/cli-runner/prepare-mcp.sandbox.test.ts src/agents/cli-runner/prepare-native-history.test.ts src/agents/cli-runner/prepare-tool-policy.delegation.test.ts src/agents/cli-runner/prepare.command-continuity.test.ts src/agents/cli-runner/prepare.configured-mcp.test.ts src/agents/cli-runner/prepare.durable-context.test.ts src/agents/cli-runner/prepare.existing-session.test.ts src/agents/cli-runner/prepare.managed-native-tools.test.ts src/agents/cli-runner/prepare.mcp-skill-usage.test.ts src/agents/cli-runner/prepare.memory-audience-projection.test.ts src/agents/cli-runner/prepare.model-routing-authority.test.ts src/agents/cli-runner/prepare.native-compaction.test.ts src/agents/cli-runner/prepare.prompt-continuity.test.ts src/agents/cli-runner/prepare.required-cleanup.test.ts src/agents/cli-runner/prepare.scheduled-handoff.test.ts src/agents/cli-runner/prepare.subagent-prompt.test.ts src/agents/cli-runner/prepare.test.ts src/agents/cli-runner/prepare.web-search.test.ts src/agents/cli-runner/prompt-context.test.ts src/agents/cli-runner/reseed-envelope.test.ts src/agents/cli-runner/run-diagnostics.test.ts src/agents/cli-runner/session-history-resume.test.ts src/agents/cli-runner/session-history.async.test.ts src/agents/cli-runner/session-history.preserved-turns.test.ts src/agents/cli-runner/session-history.reset-gap.test.ts src/agents/cli-runner/terminal-reply.settle-wake.test.ts src/agents/cli-runner/tool-authority.test.ts src/agents/cli-runner/tool-policy.test.ts src/agents/cli-runner/trajectory.test.ts src/agents/cli-runner/turn-admission.test.ts src/agents/cli-runner/worktree-capability.test.ts src/agents/system-prompt-checkout.test.ts src/agents/system-prompt-config.test.ts src/agents/system-prompt-contribution.test.ts src/agents/system-prompt-harness-base.test.ts src/agents/system-prompt-messaging.test.ts src/agents/system-prompt-params.test.ts src/agents/system-prompt-profile-report.test.ts src/agents/system-prompt-report.test.ts src/agents/system-prompt-report.tool-digest-cache.test.ts src/agents/system-prompt-stability.test.ts src/agents/system-prompt-support.test.ts src/agents/system-prompt.blind.test.ts src/agents/system-prompt.cache-prefix.test.ts src/agents/system-prompt.inventory-snapshot.test.ts src/agents/system-prompt.test.ts src/agents/system-prompt.turn-environment.test.ts src/agents/system-prompt.worker-placement.test.ts src/agents/system-prompt.workshop-contract.test.ts src/agents/prompt-composition.test.ts src/agents/embedded-agent-runner/system-prompt.test.ts src/agents/embedded-agent-runner/run/attempt-prompt-budget.test.ts src/agents/command/session-preparation.test.ts src/agents/command/attempt-run-params.test.ts src/auto-reply/reply/get-reply-run.media-only.test.ts test/scripts/prompt-snapshots.test.ts --maxWorkers=2
