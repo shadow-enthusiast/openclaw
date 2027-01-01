@@ -1,0 +1,52 @@
+name: Fork docs proof
+
+on:
+  push:
+    branches: [ci/pr220765-focused]
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: openclaw/openclaw
+          ref: 223035341bc8ee587c7379995e11cc5b492dc8b6
+      - uses: actions/checkout@v4
+        with:
+          path: pr-page
+      - name: Use the merged page
+        run: |
+          cp pr-page/docs/reference/prompt-caching.md docs/reference/prompt-caching.md
+          rm -rf pr-page
+          git status --short
+          test "$(git hash-object docs/reference/prompt-caching.md)" = 47af8507376a13b5c2cd9cc39af916c3649df1a6
+          wc -w docs/reference/prompt-caching.md
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Enable pnpm
+        run: |
+          npm install -g corepack@latest
+          corepack enable
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Format
+        if: ${{ !cancelled() }}
+        run: pnpm format:docs:check
+      - name: Lint
+        if: ${{ !cancelled() }}
+        run: pnpm lint:docs
+      - name: MDX
+        if: ${{ !cancelled() }}
+        run: pnpm docs:check-mdx
+      - name: Word budget
+        if: ${{ !cancelled() }}
+        run: pnpm docs:budget
+      - name: Links
+        if: ${{ !cancelled() }}
+        run: pnpm docs:check-links
